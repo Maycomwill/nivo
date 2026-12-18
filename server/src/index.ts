@@ -28,9 +28,9 @@ app.setValidatorCompiler(validatorCompiler);
 app.setSerializerCompiler(serializerCompiler);
 
 await app.register(cors, {
-  origin: "*",
+  origin: ["https://nivo-web.onrender.com", "http://localhost:5173"],
   methods: ["POST", "GET", "DELETE", "PUT"],
-  credentials: true
+  credentials: true,
 });
 
 await app.register(import("@fastify/swagger"), {
