@@ -24,7 +24,7 @@ import { Checkbox } from "../ui/checkbox";
 import useTransaction from "@/hooks/useTransaction";
 
 const formSchema = z.object({
-  amount: z.string(),
+  amount: z.number(),
   category: categoriesSchema,
   description: z.string(),
   date: z.date(),
@@ -40,7 +40,7 @@ function AddTransactionForm() {
     resolver: zodResolver(formSchema),
 
     defaultValues: {
-      amount: "",
+      amount: 0,
       category: "outros",
       date: new Date(),
       description: "",
