@@ -11,38 +11,14 @@ import type { TransactionProps } from "@/lib/types";
 import CategoryIcons from "../category_icons";
 import { Edit2 } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
+import { searchMonth } from "@/lib/utils";
 
 function Table({ transactions }: { transactions: TransactionProps[] }) {
   const [searchParams] = useSearchParams();
-  const searchMonth = searchParams.get("month");
+  const params_month = searchParams.get("month");
   const searchYear = searchParams.get("year");
   const category = searchParams.get("category");
-  let month = searchMonth;
-  if (month === "1") {
-    month = "janeiro";
-  } else if (month === "2") {
-    month = "fevereiro";
-  } else if (month === "3") {
-    month = "março";
-  } else if (month === "4") {
-    month = "abril";
-  } else if (month === "5") {
-    month = "maio";
-  } else if (month === "6") {
-    month = "junho";
-  } else if (month === "7") {
-    month = "julho";
-  } else if (month === "8") {
-    month = "agosto";
-  } else if (month === "9") {
-    month = "setembro";
-  } else if (month === "10") {
-    month = "outubro";
-  } else if (month === "11") {
-    month = "novembro";
-  } else if (month === "12") {
-    month = "dezembro";
-  }
+  const month = searchMonth(params_month);
   return (
     <UITable className="overflow-x-hidden">
       <TableCaption>
@@ -97,7 +73,9 @@ function Table({ transactions }: { transactions: TransactionProps[] }) {
           })}
         <TableRow>
           <TableCell className="w-[5%] place-items-center"></TableCell>
-          <TableCell className="font-medium capitalize">Total de gastos</TableCell>
+          <TableCell className="font-medium capitalize">
+            Total de gastos
+          </TableCell>
           <TableCell className="text-right">
             {transactions
               .filter((t) => {

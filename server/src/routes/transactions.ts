@@ -8,6 +8,7 @@ import {
 } from "../db/schema";
 import { db } from "..";
 import { and, asc, eq, gte, lt } from "drizzle-orm";
+import { createId } from "@paralleldrive/cuid2";
 
 export default async function TransactionsRoutes(app: FastifyInstance) {
   const zodEnumOperation = z.enum(operationEnum.enumValues);
@@ -26,13 +27,13 @@ export default async function TransactionsRoutes(app: FastifyInstance) {
   });
   const putSchema = z.object({
     id: z.cuid2(),
-    description: z.string().nullable(),
-    amount: z.number().nullable(),
-    category: zodEnumCategories.nullable(),
-    owner_id: z.uuid().nullable(),
+    description: z.string(),
+    amount: z.number(),
+    category: zodEnumCategories,
+    owner_id: z.uuid(),
     operation: zodEnumOperation,
-    date: z.coerce.date().nullable(),
-    fixed: z.boolean().default(false).nullable(),
+    date: z.coerce.date(),
+    fixed: z.boolean().default(false),
   });
   const getSchema = z.object({
     id: z.uuid(),
@@ -48,6 +49,36 @@ export default async function TransactionsRoutes(app: FastifyInstance) {
     transaction_id: z.cuid2(),
   });
 
+  const importTransactionsSchema = z.object({
+    transactions: z.array(
+      z.object({
+        external_id: z.string().optional(),
+        description: z.string(),
+        amount: z.number(),
+        category: zodEnumCategories,
+        owner_id: z.uuid(),
+        operation: zodEnumOperation,
+        date: z.coerce.date(),
+        fixed: z.boolean(),
+      }),
+    ),
+  });
+
+  const externalIdSchema = z.string().refine(
+    (value) => {
+      if (value.startsWith("legacy_")) {
+        const legacyId = value.slice("legacy_".length);
+
+        return legacyId.length > 0;
+      }
+
+      return z.cuid2().safeParse(value).success;
+    },
+    {
+      message: "Invalid external_id",
+    },
+  );
+
   app.post(
     "/create",
     {
@@ -61,19 +92,23 @@ export default async function TransactionsRoutes(app: FastifyInstance) {
           }),
           400: z.object({
             message: z.string(),
-            data:
-              z.object({
-                field: z.string(),
-                message: z.string(),
-              }) || z.null(),
+            data: z
+              .array(
+                z.object({
+                  field: z.string(),
+                  message: z.string(),
+                }),
+              )
+              .nullable(),
           }),
           500: z.object({
             message: z.string(),
-            data:
-              z.object({
+            data: z
+              .object({
                 field: z.string(),
                 message: z.string(),
-              }) || z.null(),
+              })
+              .nullable(),
           }),
         },
       },
@@ -120,6 +155,9 @@ export default async function TransactionsRoutes(app: FastifyInstance) {
           return db
             .insert(transactionTable)
             .values(transaction)
+            .onConflictDoNothing({
+              target: [transactionTable.owner_id, transactionTable.external_id],
+            })
             .returning({ transaction_in: transactionTable.id });
         };
 
@@ -127,6 +165,108 @@ export default async function TransactionsRoutes(app: FastifyInstance) {
 
         return res.status(201).send({
           message: "Transação cadastrada",
+        });
+      } catch (error) {
+        if (error instanceof z.ZodError || error instanceof Error) {
+          return res.status(500).send({
+            message: error.message,
+            data: null,
+          });
+        }
+        req.log.error(error);
+
+        return res.status(500).send({
+          message: "Erro interno do servidor",
+          data: null,
+        });
+      }
+    },
+  );
+
+  app.post(
+    "/import",
+    {
+      schema: {
+        tags: ["transaction"],
+        description: "Importação de transações em lote",
+        body: importTransactionsSchema,
+        response: {
+          201: z.object({
+            message: z.string(),
+            imported: z.number(),
+          }),
+          400: z.object({
+            message: z.string(),
+            data: z
+              .array(
+                z.object({
+                  field: z.string(),
+                  message: z.string(),
+                }),
+              )
+              .nullable(),
+          }),
+          500: z.object({
+            message: z.string(),
+            data: z
+              .object({
+                field: z.string(),
+                message: z.string(),
+              })
+              .nullable(),
+          }),
+        },
+      },
+    },
+    async (req, res) => {
+      console.log("Importação de transações em lote iniciada");
+      try {
+        const result = importTransactionsSchema.safeParse(req.body);
+        console.log("Parse", result);
+        if (!result.success) {
+          return res.status(400).send({
+            message: "Dados inválidos",
+            data: result.error.issues.map((issue) => ({
+              field: issue.path.join("."),
+              message: issue.message,
+            })),
+          });
+        }
+
+        const { transactions } = result.data;
+
+        const new_transactions = transactions.map(
+          (transaction) => (
+            console.log(transaction.external_id),
+            {
+              amount: transaction.amount,
+              category: transaction.category,
+              date: transaction.date,
+              description: transaction.description,
+              fixed: transaction.fixed,
+              operation: transaction.operation,
+              owner_id: transaction.owner_id,
+              external_id: transaction.external_id || createId(),
+            }
+          ),
+        );
+
+        const importedTransactions = await db
+          .insert(transactionTable)
+          .values(new_transactions)
+          .onConflictDoNothing({
+            target: [transactionTable.owner_id, transactionTable.external_id],
+          })
+          .returning({
+            external_id: transactionTable.external_id,
+          });
+
+        return res.status(201).send({
+          message:
+            importedTransactions.length !== 0
+              ? `${importedTransactions.length} transações importadas com sucesso`
+              : "Transações duplicadas não foram importadas.",
+          imported: importedTransactions.length,
         });
       } catch (error) {
         if (error instanceof z.ZodError || error instanceof Error) {
@@ -158,19 +298,21 @@ export default async function TransactionsRoutes(app: FastifyInstance) {
           }),
           400: z.object({
             message: z.string(),
-            data:
-              z.object({
+            data: z
+              .object({
                 field: z.string(),
                 message: z.string(),
-              }) || z.null(),
+              })
+              .nullable(),
           }),
           500: z.object({
             message: z.string(),
-            data:
-              z.object({
+            data: z
+              .object({
                 field: z.string(),
                 message: z.string(),
-              }) || z.null(),
+              })
+              .nullable(),
           }),
         },
       },
@@ -326,6 +468,7 @@ export default async function TransactionsRoutes(app: FastifyInstance) {
                 date: z.date(),
                 operation: zodEnumOperation,
                 fixed: z.boolean(),
+                external_id: externalIdSchema,
               }),
             ),
           }),
@@ -375,6 +518,24 @@ export default async function TransactionsRoutes(app: FastifyInstance) {
             ),
           )
           .orderBy(asc(transactionTable.date));
+
+        // console.log(transactions);
+
+        const invalidTransactions = transactions.filter(
+          (transaction) =>
+            !externalIdSchema.safeParse(transaction.external_id).success,
+        );
+
+        if (invalidTransactions.length > 0) {
+          console.log("Transações com external_id inválido:");
+
+          console.log(
+            invalidTransactions.map((transaction) => ({
+              id: transaction.id,
+              external_id: transaction.external_id,
+            })),
+          );
+        }
 
         return res.status(200).send({
           message:

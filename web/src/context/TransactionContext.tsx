@@ -17,6 +17,7 @@ export interface TransactionContextProps {
   deleteOneTransaction: (id: string) => void;
   addTransaction: (data: AddTransactionProps) => Promise<void>;
   createXLSXFile: () => Promise<void>;
+  importTransactions: (transactions: AddTransactionProps[]) => Promise<void>;
 }
 
 export const TransactionContext = createContext({} as TransactionContextProps);

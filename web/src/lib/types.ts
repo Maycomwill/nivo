@@ -25,6 +25,7 @@ export interface TransactionProps {
   date: Date;
   operation: "expense" | "income";
   fixed: boolean;
+  external_id: string | null
 }
 
 export interface CategoriesChartProps {
@@ -42,6 +43,45 @@ export interface BalanceProps {
 }
 
 export interface AddTransactionProps {
+  amount: number;
+  category:
+    | "salário"
+    | "contas"
+    | "investimentos"
+    | "cartão"
+    | "alimentação"
+    | "compras"
+    | "carro"
+    | "moto"
+    | "outros"
+    | "financiamento";
+  description: string;
+  date: Date;
+  operation: "expense" | "income";
+  fixed: boolean;
+  external_id?: string;
+}
+
+export interface CSVTransaction {
+  valor: string;
+  categoria:
+    | "salário"
+    | "contas"
+    | "investimentos"
+    | "cartão"
+    | "alimentação"
+    | "compras"
+    | "carro"
+    | "moto"
+    | "outros"
+    | "financiamento";
+  descrição: string;
+  data: string;
+  movimentação: string;
+  fixo: "Sim" | "Não";
+  external_id?: string
+}
+export interface CSVTransactionResult {
   amount: string;
   category:
     | "salário"

@@ -47,6 +47,9 @@ const TransactionSchema = z.object({
   date: z.date(),
   operation: operationEnum,
   fixed: z.boolean(),
+  external_id: z.string().refine((value) => {
+    return value.startsWith("legacy_") || z.cuid2().safeParse(value).success;
+  }),
 });
 
 const BalanceSchema = z.object({
@@ -67,6 +70,11 @@ const GetTransactionsResponseSchema = z.object({
       date: z.coerce.date(),
       operation: operationEnum,
       fixed: z.boolean(),
+      external_id: z.string().refine((value) => {
+        return (
+          value.startsWith("legacy_") || z.cuid2().safeParse(value).success
+        );
+      }),
     }),
   ),
 });

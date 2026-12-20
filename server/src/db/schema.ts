@@ -1,6 +1,5 @@
 import {
   boolean,
-  numeric,
   pgEnum,
   pgTable,
   real,
@@ -8,6 +7,7 @@ import {
   timestamp,
   uuid,
   varchar,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { defineRelations } from "drizzle-orm";
 import { createId } from "@paralleldrive/cuid2";
@@ -26,7 +26,7 @@ export const categoriesEnum = pgEnum("category", [
   "financiamento",
 ]);
 
-export const usersTable = pgTable("users", {
+export const usersTable = pgTable.withRLS("users", {
   id: uuid().defaultRandom().primaryKey(),
   name: varchar({ length: 255 }).notNull(),
   password: varchar({ length: 255 }).notNull(),
@@ -35,18 +35,30 @@ export const usersTable = pgTable("users", {
   updated_at: timestamp({ withTimezone: true }).defaultNow(),
 });
 
-export const transactionTable = pgTable("transactions", {
-  id: text()
-    .$defaultFn(() => createId())
-    .primaryKey(),
-  amount: real(),
-  category: categoriesEnum("category").notNull(),
-  owner_id: uuid().notNull(),
-  description: text(),
-  date: timestamp({ withTimezone: true }),
-  operation: operationEnum("operation").notNull(),
-  fixed: boolean().default(false),
-});
+export const transactionTable = pgTable.withRLS(
+  "transactions",
+  {
+    id: text()
+      .$defaultFn(() => createId())
+      .primaryKey(),
+    external_id: text("external_id")
+      .notNull()
+      .$defaultFn(() => createId()),
+    amount: real(),
+    category: categoriesEnum("category").notNull(),
+    owner_id: uuid().notNull(),
+    description: text(),
+    date: timestamp({ withTimezone: true }),
+    operation: operationEnum("operation").notNull(),
+    fixed: boolean().default(false),
+  },
+  (table) => [
+    uniqueIndex("transaction_owner_external_id_unique").on(
+      table.owner_id,
+      table.external_id,
+    ),
+  ],
+);
 
 const transactionsRelations = defineRelations(
   { usersTable, transactionTable },

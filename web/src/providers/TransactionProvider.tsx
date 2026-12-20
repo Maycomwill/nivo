@@ -281,6 +281,7 @@ export function TransactionContextProvider({
               ? transaction.amount
               : -transaction.amount,
           fixo: transaction.fixed ? "Sim" : "Não",
+          external_id: transaction.external_id,
         };
       },
     );
@@ -292,6 +293,31 @@ export function TransactionContextProvider({
     return;
   }
 
+  async function importTransactions(transactions: AddTransactionProps[]) {
+    handleLoading(true);
+
+    try {
+      const user_id = localStorage.getItem("user_id");
+
+      console.log(transactions);
+
+      const result = await api.post("/transaction/import", {
+        transactions: transactions.map((transaction) => ({
+          ...transaction,
+          amount: Number(transaction.amount),
+          owner_id: user_id,
+        })),
+      });
+      handleLoading(false);
+      return result.data;
+    } catch (error) {
+      console.log(error);
+      throw error;
+    } finally {
+      handleLoading(false);
+    }
+  }
+
   return (
     <TransactionContext.Provider
       value={{
@@ -301,6 +327,7 @@ export function TransactionContextProvider({
         deleteOneTransaction,
         addTransaction,
         createXLSXFile,
+        importTransactions,
         transactions,
         transaction,
         balance,

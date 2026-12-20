@@ -10,7 +10,9 @@
     "build": "tsup src/index.ts --format esm",
     "start": "node dist/index.js",
     "studio": "npx drizzle-kit studio --verbose",
-    "migrate": "npx drizzle-kit push --verbose"
+    "db:push": "drizzle-kit push --verbose",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate"
   },
   "keywords": [],
   "author": "",
