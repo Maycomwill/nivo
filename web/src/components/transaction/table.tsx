@@ -9,9 +9,9 @@ import {
 } from "@/components/ui/table";
 import type { TransactionProps } from "@/lib/types";
 import CategoryIcons from "../category_icons";
-import { Edit2 } from "lucide-react";
-import { Link, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import { searchMonth } from "@/lib/utils";
+import EditTransaction from "../dialogs/edit_transaction";
 
 function Table({ transactions }: { transactions: TransactionProps[] }) {
   const [searchParams] = useSearchParams();
@@ -61,12 +61,7 @@ function Table({ transactions }: { transactions: TransactionProps[] }) {
                   })}
                 </TableCell>
                 <TableCell className="w-[5%] place-items-end xl:w-fit">
-                  <Link
-                    to={`/transaction/${transaction.id}`}
-                    className="flex w-full place-items-center items-center justify-end"
-                  >
-                    <Edit2 size={12} />
-                  </Link>
+                  <EditTransaction transaction={transaction} />
                 </TableCell>
               </TableRow>
             );

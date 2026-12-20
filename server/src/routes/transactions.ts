@@ -583,6 +583,7 @@ export default async function TransactionsRoutes(app: FastifyInstance) {
                 date: z.date(),
                 operation: zodEnumOperation,
                 fixed: z.boolean(),
+                external_id: externalIdSchema,
               }),
             ),
           }),

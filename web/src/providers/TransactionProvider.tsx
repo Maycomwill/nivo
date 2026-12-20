@@ -16,6 +16,7 @@ import type {
 import { useState, type ReactNode } from "react";
 import { z } from "zod";
 import * as XLSX from "xlsx";
+import { capitalizeFirstLetter } from "@/functions/capitlize_first_letter";
 
 export function TransactionContextProvider({
   children,
@@ -176,12 +177,11 @@ export function TransactionContextProvider({
   async function getOneTransaction(id: string) {
     handleLoading(true);
     try {
-      // console.log(id);
+      console.log(id);
       const result = await api.get(
         `/transaction/unique_transaction?transaction_id=${id}`,
       );
       const response = GetTransactionsResponseSchema.parse(result.data);
-      console.log(response);
       setTransaction(response.data[0]);
       return handleLoading(false);
     } catch (error) {
@@ -263,9 +263,7 @@ export function TransactionContextProvider({
     }
   }
 
-  function capitalizeFirstLetter(val: string) {
-    return String(val).charAt(0).toUpperCase() + String(val).slice(1);
-  }
+  
 
   async function createXLSXFile() {
     const new_transactions = transactions.map(
