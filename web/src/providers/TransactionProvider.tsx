@@ -226,7 +226,6 @@ export function TransactionContextProvider({
       const user_id = localStorage.getItem("user_id");
       console.log(user_id);
       const converted_amout = Number(data.amount);
-      console.log(data, converted_amout);
       const converted_date = new Date(
         data.date.getFullYear(),
         data.date.getMonth(),
@@ -262,8 +261,6 @@ export function TransactionContextProvider({
       return handleLoading(false);
     }
   }
-
-  
 
   async function createXLSXFile() {
     const new_transactions = transactions.map(

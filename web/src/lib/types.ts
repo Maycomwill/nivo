@@ -43,7 +43,7 @@ export interface BalanceProps {
 }
 
 export interface AddTransactionProps {
-  amount: number;
+  amount: string;
   category:
     | "salário"
     | "contas"

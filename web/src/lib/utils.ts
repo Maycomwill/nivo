@@ -43,9 +43,9 @@ export function parseCSV(csv: string): AddTransactionProps[] {
     const operation =
       item.movimentação.toLowerCase() === "entrada" ? "income" : "expense";
 
-    function parseBRL(valor: string): number {
+    function parseBRL(valor: string): string {
       const limpo = valor.replace(/[^\d,-]/g, "").replace(",", ".");
-      return Math.abs(Number(limpo));
+      return limpo;
     }
 
     const amount = parseBRL(item.valor);
